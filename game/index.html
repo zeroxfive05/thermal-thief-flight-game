@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THERMAL THIEF — steal the lift, deliver before dusk</title>
+<style>
+  :root{
+    --ink:#07303a; --deep:#04222b; --amber:#ffb340; --coral:#ff6b4a;
+    --cream:#fff3d6; --sea:#0e5a6d; --gold:#ffd166;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%; background:#02161d; overflow:hidden;
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif; color:var(--cream)}
+  #wrap{position:relative; width:100vw; height:100vh; display:flex; align-items:center; justify-content:center}
+  #stage{position:relative; width:min(100vw,160vh); aspect-ratio:1280/800; max-height:100vh}
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block; border-radius:6px}
+  .overlay{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    flex-direction:column; text-align:center; padding:4%; z-index:5}
+  .overlay.show{display:flex}
+  .panel{background:rgba(4,34,43,.78); border:2px solid rgba(255,209,102,.55); border-radius:18px;
+    padding:28px 40px; max-width:92%; box-shadow:0 24px 60px rgba(0,0,0,.55); backdrop-filter:blur(3px)}
+  h1{font-size:clamp(38px,7.2vw,84px); letter-spacing:.04em; line-height:.98; color:var(--cream);
+    text-shadow:0 4px 0 rgba(255,107,74,.85), 0 10px 28px rgba(0,0,0,.6); font-weight:900}
+  h1 .thief{color:var(--amber)}
+  .twist{font-size:clamp(15px,2vw,22px); font-weight:700; color:var(--gold); margin:14px auto 6px; max-width:820px; line-height:1.35}
+  .sub{font-size:clamp(13px,1.5vw,17px); color:#d9f2f2; max-width:780px; line-height:1.45; margin:6px auto}
+  .chips{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:16px 0 6px}
+  .chip{background:rgba(255,179,64,.16); border:1.5px solid rgba(255,209,102,.7); color:var(--cream);
+    border-radius:999px; padding:7px 16px; font-weight:800; font-size:clamp(12px,1.4vw,16px)}
+  .chip b{color:var(--amber); font-size:1.18em}
+  button{cursor:pointer; border:none; border-radius:12px; font:inherit; font-weight:900;
+    background:linear-gradient(180deg,#ffc65c,#ff8a3d); color:#3a1c00; padding:14px 38px;
+    font-size:clamp(16px,2vw,22px); letter-spacing:.03em; box-shadow:0 6px 0 #b3541e,0 14px 30px rgba(0,0,0,.45);
+    margin-top:16px}
+  button:hover{filter:brightness(1.07)} button:active{transform:translateY(3px); box-shadow:0 3px 0 #b3541e}
+  .keys{margin-top:14px; font-size:clamp(12px,1.35vw,15px); color:#bfe6e6; font-weight:600}
+  .keys b{color:var(--cream); background:rgba(255,243,214,.16); border-radius:6px; padding:2px 8px}
+  h2{font-size:clamp(28px,4.4vw,48px); font-weight:900; letter-spacing:.03em; color:var(--cream);
+    text-shadow:0 3px 0 rgba(255,107,74,.8)}
+  .cards{display:flex; gap:16px; justify-content:center; margin-top:20px; flex-wrap:wrap}
+  .card{width:250px; text-align:left; background:linear-gradient(180deg,rgba(14,90,109,.92),rgba(4,34,43,.94));
+    border:2px solid rgba(255,209,102,.65); border-radius:16px; padding:18px; cursor:pointer; color:var(--cream);
+    font:inherit; box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  .card:hover{border-color:var(--amber); transform:translateY(-3px)}
+  .card .num{display:inline-block; background:var(--amber); color:#3a1c00; font-weight:900; border-radius:8px;
+    padding:2px 10px; margin-bottom:10px}
+  .card h3{font-size:21px; margin-bottom:8px; color:var(--gold)}
+  .card p{font-size:15px; line-height:1.4; color:#e8f6f6}
+  table.stats{margin:18px auto 4px; border-collapse:collapse; font-size:clamp(15px,1.9vw,21px); font-weight:700}
+  table.stats td{padding:5px 18px; text-align:left; color:#d9f2f2}
+  table.stats td:last-child{text-align:right; color:var(--amber); font-weight:900; font-variant-numeric:tabular-nums}
+  .badges{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:14px; max-width:860px}
+  .badge{background:rgba(255,107,74,.2); border:1.5px solid var(--coral); border-radius:999px;
+    padding:5px 14px; font-weight:800; font-size:14px; color:var(--cream)}
+  #routeLine{font-weight:800; color:#bfe6e6; margin-top:10px; font-size:clamp(12px,1.4vw,16px)}
+  #routeLine .done{color:var(--amber)}
+#titleOverlay{justify-content:flex-start; padding-top:3.2%}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="game" width="1280" height="800"></canvas>
+
+  <div class="overlay" id="titleOverlay">
+    <div class="panel">
+      <h1>THERMAL <span class="thief">THIEF</span></h1>
+      <p class="twist">No engine. No fuel. Every thermal you ride is drained dry behind you —
+        steal the lift, or the sea collects.</p>
+      <p class="sub">Pilot the last mail glider of the Saltglass Archipelago. Dive to buy speed,
+        hold a bank inside rising air to circle and steal altitude, thread mail rings and storm-gate eyes,
+        and land seven letters before dusk.</p>
+      <div class="chips">
+        <span class="chip"><b>7</b> island deliveries</span>
+        <span class="chip"><b>12</b> rig upgrades</span>
+        <span class="chip"><b>9</b> storm gates</span>
+        <span class="chip"><b>7</b> achievements</span>
+        <span class="chip"><b>0</b> engines</span>
+      </div>
+      <button id="startButton">Take the first letter →</button>
+      <p class="keys"><b>← →</b> bank &nbsp;<b>↑ ↓</b> climb / dive &nbsp;<b>Space</b> shed ballast
+        &nbsp;·&nbsp; mouse steers too &nbsp;·&nbsp; <b>1–3</b> pick upgrades</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="upgradeOverlay">
+    <div class="panel">
+      <h2 id="upgradeTitle">Delivered!</h2>
+      <p class="sub" id="upgradeSub">The harbour crew offers one refit before the next leg.</p>
+      <div class="cards" id="upgradeCards"></div>
+      <p id="routeLine"></p>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOverlay">
+    <div class="panel">
+      <h2 id="endTitle">All seven letters home</h2>
+      <p class="sub" id="endSub"></p>
+      <table class="stats" id="endStats"></table>
+      <div class="badges" id="endBadges"></div>
+      <button id="restartButton">Fly the route again</button>
+      <p class="keys">Press <b>Enter</b> to restart · same seed, same sky</p>
+    </div>
+  </div>
+</div></div>
+<script src="./src/thermal-thief-engine.js"></script>
+<script src="./src/thermal-thief-audio.js"></script>
+<script src="./src/thermal-thief-render.js"></script>
+</body>
+</html>
